@@ -15,6 +15,7 @@
 
 import { appendFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+
 import { extractHistory } from "./unzip.ts";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -23,11 +24,19 @@ const OUT_DIR = "takeout";
 const DOWNLOAD_DIR = "takeout-dl";
 const MARKER = "site/.last-takeout-id";
 
-type DriveFile = { id: string; name: string; mimeType: string; createdTime: string; size?: string; parents?: string[] };
+type DriveFile = {
+  id: string;
+  name: string;
+  mimeType: string;
+  createdTime: string;
+  size?: string;
+  parents?: string[];
+};
 type TakeoutExport = { key: string; createdTime: string; parts: DriveFile[] };
 
 async function setOutput(name: string, value: string): Promise<void> {
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
 async function refreshAccessToken(): Promise<string> {
@@ -36,7 +45,9 @@ async function refreshAccessToken(): Promise<string> {
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
 
   if (!clientId || !clientSecret || !refreshToken) {
-    throw new Error("Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN env (or pass TAKEOUT_URL)");
+    throw new Error(
+      "Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN env (or pass TAKEOUT_URL)",
+    );
   }
 
   const res = await fetch(TOKEN_URL, {
@@ -60,7 +71,10 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 // No mimeType filter: Drive labels Takeout zips inconsistently (application/zip, application/x-zip-compressed, ...)
-async function listTakeoutFiles(accessToken: string, folderId?: string): Promise<DriveFile[]> {
+async function listTakeoutFiles(
+  accessToken: string,
+  folderId?: string,
+): Promise<DriveFile[]> {
   let q = "name contains 'takeout' and trashed = false";
   if (folderId) q += ` and '${folderId}' in parents`;
   const params = new URLSearchParams({
@@ -88,7 +102,11 @@ export function groupExports(files: DriveFile[]): TakeoutExport[] {
   for (const f of files) {
     if (!/\.zip$/i.test(f.name)) continue;
     const key = f.name.replace(/(-\d+)*\.zip$/i, "");
-    const exp = byKey.get(key) ?? { key, createdTime: f.createdTime, parts: [] };
+    const exp = byKey.get(key) ?? {
+      key,
+      createdTime: f.createdTime,
+      parts: [],
+    };
     exp.parts.push(f);
     if (f.createdTime > exp.createdTime) exp.createdTime = f.createdTime;
     byKey.set(key, exp);
@@ -98,7 +116,11 @@ export function groupExports(files: DriveFile[]): TakeoutExport[] {
   return exports.sort((a, b) => b.createdTime.localeCompare(a.createdTime));
 }
 
-async function download(url: string, dest: string, headers: Record<string, string> = {}): Promise<void> {
+async function download(
+  url: string,
+  dest: string,
+  headers: Record<string, string> = {},
+): Promise<void> {
   const res = await fetch(url, { headers });
   if (!res.ok) {
     const txt = await res.text();
@@ -109,13 +131,22 @@ async function download(url: string, dest: string, headers: Record<string, strin
 }
 
 /** Download a zip, keep only watch-history from it, delete the zip. */
-async function fetchHistory(url: string, name: string, headers?: Record<string, string>): Promise<boolean> {
+async function fetchHistory(
+  url: string,
+  name: string,
+  headers?: Record<string, string>,
+): Promise<boolean> {
   const zip = join(DOWNLOAD_DIR, name);
   await download(url, zip, headers);
   try {
     if (await extractHistory(zip, OUT_DIR)) return true;
     console.error(`No watch-history in ${name}, it contains:`);
-    console.error((await Bun.$`unzip -l ${zip}`.nothrow().text()).split("\n").slice(0, 40).join("\n"));
+    console.error(
+      (await Bun.$`unzip -l ${zip}`.nothrow().text())
+        .split("\n")
+        .slice(0, 40)
+        .join("\n"),
+    );
     return false;
   } finally {
     await rm(zip, { force: true });
@@ -129,7 +160,8 @@ async function main() {
   const directUrl = process.env.TAKEOUT_URL;
   if (directUrl) {
     console.error(`Downloading direct URL: ${directUrl.slice(0, 80)}...`);
-    if (!(await fetchHistory(directUrl, "takeout.zip"))) throw new Error("No watch-history in the downloaded zip");
+    if (!(await fetchHistory(directUrl, "takeout.zip")))
+      throw new Error("No watch-history in the downloaded zip");
     await setOutput("skip", "false");
     return;
   }
@@ -138,30 +170,48 @@ async function main() {
   const token = await refreshAccessToken();
   const folderId = process.env.DRIVE_FOLDER_ID || undefined;
 
-  console.error(`Searching Drive for takeout zips${folderId ? " in DRIVE_FOLDER_ID" : ""}...`);
+  console.error(
+    `Searching Drive for takeout zips${folderId ? " in DRIVE_FOLDER_ID" : ""}...`,
+  );
   let files = await listTakeoutFiles(token, folderId);
   if (folderId && !groupExports(files).length) {
-    console.error("::warning::No takeout zips in DRIVE_FOLDER_ID — check the secret. Searching the whole Drive instead.");
+    console.error(
+      "::warning::No takeout zips in DRIVE_FOLDER_ID — check the secret. Searching the whole Drive instead.",
+    );
     files = await listTakeoutFiles(token);
   }
 
   const exports = groupExports(files);
   console.error("Exports on Drive:");
   for (const e of exports.slice(0, 10)) {
-    const mb = e.parts.reduce((s, p) => s + Number(p.size ?? 0), 0) / 1024 / 1024;
-    console.error(`  ${e.key}  ${e.parts.length} part(s)  ${mb.toFixed(1)} MB  created ${e.createdTime}`);
+    const mb =
+      e.parts.reduce((s, p) => s + Number(p.size ?? 0), 0) / 1024 / 1024;
+    console.error(
+      `  ${e.key}  ${e.parts.length} part(s)  ${mb.toFixed(1)} MB  created ${e.createdTime}`,
+    );
   }
   const latest = exports[0];
   if (!latest) {
-    console.error("No takeout zip found in Drive. Files with 'takeout' in the name:");
-    for (const f of files.slice(0, 20)) console.error(`  ${f.name}  [${f.mimeType}]  parents=${f.parents?.join(",")}`);
-    if (!files.length) console.error("  (none) — is Takeout set to 'Add to Drive'?");
+    console.error(
+      "No takeout zip found in Drive. Files with 'takeout' in the name:",
+    );
+    for (const f of files.slice(0, 20))
+      console.error(
+        `  ${f.name}  [${f.mimeType}]  parents=${f.parents?.join(",")}`,
+      );
+    if (!files.length)
+      console.error("  (none) — is Takeout set to 'Add to Drive'?");
     process.exit(1);
   }
-  const totalMb = latest.parts.reduce((s, p) => s + Number(p.size ?? 0), 0) / 1024 / 1024;
-  console.error(`Latest export: ${latest.key} (${latest.parts.length} part(s), ${totalMb.toFixed(0)} MB, created ${latest.createdTime})`);
+  const totalMb =
+    latest.parts.reduce((s, p) => s + Number(p.size ?? 0), 0) / 1024 / 1024;
+  console.error(
+    `Latest export: ${latest.key} (${latest.parts.length} part(s), ${totalMb.toFixed(0)} MB, created ${latest.createdTime})`,
+  );
 
-  const lastKey = (await Bun.file(MARKER).exists()) ? (await Bun.file(MARKER).text()).trim() : "";
+  const lastKey = (await Bun.file(MARKER).exists())
+    ? (await Bun.file(MARKER).text()).trim()
+    : "";
   if (lastKey === latest.key && !process.env.FORCE) {
     console.error("Already ingested this export, nothing to do.");
     await setOutput("skip", "true");
@@ -171,9 +221,13 @@ async function main() {
   // watch-history lives in exactly one part; stop as soon as it shows up
   for (const part of latest.parts) {
     console.error(`Fetching ${part.name}...`);
-    const found = await fetchHistory(`${DRIVE_FILES_URL}/${part.id}?alt=media`, part.name, {
-      Authorization: `Bearer ${token}`,
-    });
+    const found = await fetchHistory(
+      `${DRIVE_FILES_URL}/${part.id}?alt=media`,
+      part.name,
+      {
+        Authorization: `Bearer ${token}`,
+      },
+    );
     if (found) {
       await Bun.write(MARKER, latest.key + "\n");
       await setOutput("skip", "false");

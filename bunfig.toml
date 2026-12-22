@@ -1,0 +1,7 @@
+[fmt]
+sortImports = true
+# Written by scripts/parse.ts
+ignorePatterns = ["site/data.json"]
+
+[lint.categories]
+correctness = "error"
