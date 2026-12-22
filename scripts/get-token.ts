@@ -14,7 +14,9 @@ const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 
 if (!CLIENT_ID || !CLIENT_SECRET) {
   console.error("Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET env first.");
-  console.error("Create OAuth client at https://console.cloud.google.com/apis/credentials -> Create Credentials -> OAuth client ID -> Web application");
+  console.error(
+    "Create OAuth client at https://console.cloud.google.com/apis/credentials -> Create Credentials -> OAuth client ID -> Web application",
+  );
   console.error("Add Authorized redirect URI: http://localhost:3000/callback");
   process.exit(1);
 }
@@ -74,7 +76,9 @@ server = Bun.serve({
         console.log(`GOOGLE_CLIENT_SECRET=${CLIENT_SECRET}`);
         console.log(`GOOGLE_REFRESH_TOKEN=${data.refresh_token}`);
         if (!data.refresh_token) {
-          console.log("\n⚠️  No refresh_token! Revoke access at https://myaccount.google.com/permissions and try again with prompt=consent");
+          console.log(
+            "\n⚠️  No refresh_token! Revoke access at https://myaccount.google.com/permissions and try again with prompt=consent",
+          );
         }
         console.log("\nAccess token (short-lived):", data.access_token);
         console.log("\nYou can now close this window.");
@@ -93,8 +97,11 @@ server = Bun.serve({
         return new Response(String(e), { status: 500 });
       }
     }
-    return new Response(`<a href="${authUrl.toString()}">Authorize with Google</a>`, {
-      headers: { "Content-Type": "text/html" },
-    });
+    return new Response(
+      `<a href="${authUrl.toString()}">Authorize with Google</a>`,
+      {
+        headers: { "Content-Type": "text/html" },
+      },
+    );
   },
 });

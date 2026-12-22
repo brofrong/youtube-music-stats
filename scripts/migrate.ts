@@ -22,7 +22,9 @@ let migrated = data
     const artist = e.artist ?? cleanArtist(e.channel ?? "");
     const ts: string = e.ts ?? `${e.date}T00:00:00`;
     const video: string = e.video ?? "";
-    const token: string = video ? `${video}|${ts}` : `${e.title}|${artist}|${ts}`;
+    const token: string = video
+      ? `${video}|${ts}`
+      : `${e.title}|${artist}|${ts}`;
     return { title: e.title, artist, date: e.date, ts, video, token };
   })
   .filter((e) => e.artist && e.title);
