@@ -197,9 +197,18 @@ export function parseHtml(raw: string): Entry[] {
 }
 
 // --- JSON parser (watch-history.json) ---
+/** Fields of the export that the parser reads; any of them can be missing. */
+type WatchHistoryItem = {
+  header?: string;
+  title?: string;
+  titleUrl?: string;
+  time?: string;
+  subtitles?: ({ name?: string } | string)[];
+};
+
 export function parseJson(raw: string): Entry[] {
   const data = JSON.parse(raw);
-  const arr: any[] = Array.isArray(data) ? data : [];
+  const arr = Array.isArray(data) ? (data as WatchHistoryItem[]) : [];
   const entries: Entry[] = [];
   const skipped = { notMusic: 0, noTitle: 0, badDate: 0 };
 
@@ -217,7 +226,9 @@ export function parseJson(raw: string): Entry[] {
       continue;
     }
     const sub = item.subtitles?.[0];
-    const artist = cleanArtist(String(sub?.name ?? sub ?? ""));
+    const artist = cleanArtist(
+      typeof sub === "string" ? sub : (sub?.name ?? ""),
+    );
     if (!artist) continue;
     const ms = Date.parse(item.time ?? "");
     if (isNaN(ms)) {

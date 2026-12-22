@@ -21,6 +21,7 @@ bun install
 bun run parse              # парсит takeout/ -> site/data.json (инкрементально)
 bun run parse -- --no-incremental  # перезаписать с нуля
 bun test                   # тесты парсера
+bun run check              # линтер, форматтер, типы и тесты
 bun --hot index.ts         # dev server http://localhost:3000
 ```
 
