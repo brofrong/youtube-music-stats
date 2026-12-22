@@ -62,7 +62,10 @@ server = Bun.serve({
             grant_type: "authorization_code",
           }),
         });
-        const data = (await res.json()) as any;
+        const data = (await res.json()) as {
+          refresh_token?: string;
+          access_token?: string;
+        };
         if (!res.ok) {
           console.error("Token exchange failed:", data);
           return new Response(`<pre>${JSON.stringify(data, null, 2)}</pre>`, {
@@ -84,7 +87,7 @@ server = Bun.serve({
         console.log("\nYou can now close this window.");
 
         setTimeout(() => {
-          server?.stop();
+          void server?.stop();
           process.exit(0);
         }, 1000);
 

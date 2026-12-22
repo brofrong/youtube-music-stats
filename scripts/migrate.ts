@@ -1,18 +1,26 @@
 #!/usr/bin/env bun
 /** One-off migration for old site/data.json with {channel, m} -> {artist, token} and filter music only */
-import { existsSync } from "node:fs";
-
 const IN = "site/data.json";
 
 function cleanArtist(s: string): string {
   return s.replace(/\s+-\s+Topic$/, "").trim();
 }
 
+type OldEntry = {
+  title: string;
+  artist?: string;
+  channel?: string;
+  date: string;
+  ts?: string;
+  video?: string;
+  m?: number | boolean;
+};
+
 const raw = await Bun.file(IN).text();
-const data: any[] = JSON.parse(raw);
+const data = JSON.parse(raw) as OldEntry[];
 console.error(`Before: ${data.length}`);
 
-let migrated = data
+const migrated = data
   .filter((e) => {
     // keep only music if m field exists
     if ("m" in e) return e.m === 1 || e.m === true;

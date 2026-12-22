@@ -2,16 +2,20 @@
   "name": "youtube-music-stats",
   "type": "module",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "parse": "bun run scripts/parse.ts",
     "fetch": "bun run scripts/fetch.ts",
     "migrate": "bun run scripts/migrate.ts",
     "dev": "bun --hot index.ts",
     "build": "bun run scripts/parse.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "check": "bun lint --no-script && bun fmt --no-script --check && bun check --no-script && bun test"
   },
   "devDependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "^1.5.0",
     "typescript": "^7.1.2"
   }
 }
